@@ -2,7 +2,8 @@
 
 import { Bike, Check, CircleCheckBig, Copy, ExternalLink, Package, PackageCheck, Phone, Truck } from "lucide-react";
 import { useEffect, useState } from "react";
-import { NURSERY, rideMinutes } from "@/lib/geo";
+import { NURSERY, rideMinutes, type Point } from "@/lib/geo";
+import { geocode } from "@/lib/geocode";
 import { STATUS_LABELS, type OrderStatus, type TrackingView as View } from "@/lib/order-types";
 import { formatPrice } from "@/lib/shop";
 import { createClient } from "@/lib/supabase/client";
@@ -42,6 +43,22 @@ function useLiveOrder(initial: View) {
   }, [number, finished]);
 
   return order;
+}
+
+/** For orders with no pinned spot, the pincode is closer than the city-centre stand-in. */
+function usePincodeLocation({ approximate, city, pincode }: View) {
+  const [found, setFound] = useState<Point | null>(null);
+  useEffect(() => {
+    if (!approximate) return;
+    let stale = false;
+    void geocode({ city, pincode }, () => stale).then((match) => {
+      if (!stale && match) setFound({ lat: match.lat, lng: match.lng });
+    });
+    return () => {
+      stale = true;
+    };
+  }, [approximate, city, pincode]);
+  return approximate ? found : null;
 }
 
 const LOCAL_STEPS = [
@@ -93,7 +110,7 @@ function Timeline({ order }: { order: View }) {
   );
 }
 
-function Eta({ order }: { order: View }) {
+function Eta({ order, byPincode }: { order: View; byPincode: boolean }) {
   if (order.status === "delivered") return <p className="text-2xl font-bold text-leaf">Delivered. Happy planting!</p>;
   if (!order.customer) return null;
 
@@ -105,7 +122,7 @@ function Eta({ order }: { order: View }) {
       <p className="text-xs font-semibold uppercase text-bronze">Estimated {onTheWay ? "arrival" : "ride time once dispatched"}</p>
       <p className="text-3xl font-extrabold">{order.approximate && "~"}{minutes} min</p>
       {order.approximate && (
-        <p className="text-xs text-soil/60">Approximate: no location was pinned, so this uses central Trichy. Your rider delivers to your address.</p>
+        <p className="text-xs text-soil/60">Approximate: no location was pinned, so this is based on {byPincode ? "your pincode" : "central Trichy"}. Your rider delivers to your address.</p>
       )}
     </div>
   );
@@ -172,7 +189,9 @@ function CourierCard({ courier }: { courier: View["courier"] }) {
 }
 
 export function TrackingView({ initial }: { initial: View }) {
-  const order = useLiveOrder(initial);
+  const live = useLiveOrder(initial);
+  const nearby = usePincodeLocation(live);
+  const order = nearby && live.customer ? { ...live, customer: nearby } : live;
   const local = order.deliveryType === "trichy_local";
 
   // Arriving from checkout can keep the old scroll position; start at the timeline.
@@ -195,7 +214,7 @@ export function TrackingView({ initial }: { initial: View }) {
           <Timeline order={order} />
           {local ? (
             <>
-              <Eta order={order} />
+              <Eta order={order} byPincode={Boolean(nearby)} />
               {order.status !== "delivered" && (
                 <>
                   <RiderCard order={order} />

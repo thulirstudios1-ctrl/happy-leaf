@@ -3,8 +3,9 @@
 import { Lock, MapPin, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { clearCart, refreshPrices, useCart } from "@/lib/cart-store";
+import { geocode, type Match } from "@/lib/geocode";
 import { FREE_DELIVERY_THRESHOLD, deliveryType, formatPrice, isPincode, shippingFee } from "@/lib/shop";
 import { LocationPicker } from "./location-picker";
 
@@ -56,7 +57,7 @@ export function CheckoutForm({ demo }: { demo: boolean }) {
   const [form, setForm] = useState({ name: "", phone: "", email: "", address: "", city: "", pincode: "" });
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locationNote, setLocationNote] = useState("");
-  const [showMap, setShowMap] = useState(false);
+  const [suggestion, setSuggestion] = useState<Match | null>(null);
   // Bumped by every pin attempt, so a slow GPS fix can't overwrite a newer manual pin.
   const pinAttempt = useRef(0);
   const [error, setError] = useState("");
@@ -69,6 +70,30 @@ export function CheckoutForm({ demo }: { demo: boolean }) {
   const fee = type ? shippingFee(type, subtotal, units) : null;
   const total = subtotal + (fee ?? 0);
 
+  // Move the map to the typed address once typing pauses. A confirmed pin is left alone.
+  const { address, city, pincode } = form;
+  const confirmed = Boolean(location);
+  useEffect(() => {
+    if (confirmed || !isPincode(pincode)) return;
+    let stale = false;
+    const timer = setTimeout(async () => {
+      const match = await geocode({ address, city, pincode }, () => stale);
+      if (stale) return;
+      setSuggestion(match);
+      setLocationNote(
+        !match
+          ? "We couldn't find that address. Tap the map or drag the pin to your doorstep."
+          : match.precision === "street"
+            ? "Found your street. Check the pin, and drag it to your doorstep."
+            : `Showing your ${match.precision === "area" ? "area" : "city"} only. Drag the pin to your doorstep.`,
+      );
+    }, 1500);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [address, city, pincode, confirmed]);
+
   if (done) return <p className="py-24 text-center">Payment received. Opening your order…</p>;
   if (!items.length) {
     return (
@@ -80,7 +105,6 @@ export function CheckoutForm({ demo }: { demo: boolean }) {
   }
 
   function pinLocation() {
-    setShowMap(true);
     const fallback = "Tap the map or drag the pin to your doorstep.";
     if (!navigator.geolocation) return setLocationNote(fallback);
     const attempt = ++pinAttempt.current;
@@ -101,7 +125,7 @@ export function CheckoutForm({ demo }: { demo: boolean }) {
   function pickOnMap(point: { lat: number; lng: number }) {
     pinAttempt.current++;
     setLocation(point);
-    setLocationNote("Location pinned. Your rider will head here.");
+    setLocationNote(type === "trichy_local" ? "Location pinned. Your rider will head here." : "Location pinned.");
   }
 
   async function verify(body: Record<string, unknown> & { orderNumber: string }) {
@@ -180,6 +204,13 @@ export function CheckoutForm({ demo }: { demo: boolean }) {
             className: input,
             onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
               const value = field.name === "pincode" ? e.target.value.replace(/\D/g, "").slice(0, 6) : e.target.value;
+              // A new pincode is a new place, so the old pin no longer applies.
+              if (field.name === "pincode" && value !== form.pincode) {
+                pinAttempt.current++;
+                setLocation(null);
+                setSuggestion(null);
+                setLocationNote("");
+              }
               setForm((f) => ({ ...f, [field.name]: value }));
             },
           };
@@ -206,15 +237,21 @@ export function CheckoutForm({ demo }: { demo: boolean }) {
               : "Outstation courier in a safe corrugated box, with AWB tracking."}
           </p>
         )}
-        {type === "trichy_local" && (
+        {type && (
           <div className="space-y-2 rounded-xl border-2 border-leaf bg-leaf/5 p-3">
             <button type="button" onClick={pinLocation} className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-leaf px-4 py-3 text-sm font-semibold text-white">
-              <MapPin className="size-5" aria-hidden /> {showMap ? "Use my current location" : "Pin My Delivery Location on Map"}
+              <MapPin className="size-5" aria-hidden /> Use my current location
             </button>
             <p className="text-xs text-soil/70" aria-live="polite">
-              {locationNote || "Recommended: gives your rider the exact spot and you an accurate live ETA."}
+              {locationNote || "The map follows your address and pincode. Drag the pin to set the exact spot."}
             </p>
-            {showMap && <LocationPicker value={location} onPick={pickOnMap} />}
+            <LocationPicker value={location} suggestion={suggestion} onPick={pickOnMap} />
+            {type === "trichy_local" && !location && suggestion && (
+              <button type="button" onClick={() => pickOnMap(suggestion)} className="w-full cursor-pointer rounded-full border border-leaf py-2 text-sm font-semibold text-leaf">
+                Yes, deliver to this pin
+              </button>
+            )}
+            {type === "outstation_courier" && <p className="text-xs text-soil/60">The courier delivers to the address you typed.</p>}
           </div>
         )}
       </fieldset>

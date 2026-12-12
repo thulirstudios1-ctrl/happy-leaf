@@ -4,12 +4,21 @@ import type * as Leaflet from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState } from "react";
 import { TRICHY_DEFAULT_PIN, type Point } from "@/lib/geo";
+import type { Match } from "@/lib/geocode";
 import { addTiles, pin } from "./tracking-map";
 
-type Props = { value: Point | null; onPick: (point: Point) => void };
+type Props = {
+  /** The spot the customer confirmed by GPS, tap or drag. */
+  value: Point | null;
+  /** Where the typed address appears to be; shown until the customer confirms a spot. */
+  suggestion: Match | null;
+  onPick: (point: Point) => void;
+};
 
-/** Map with a draggable delivery pin. It sits on central Trichy until the customer pins a spot. */
-export function LocationPicker({ value, onPick }: Props) {
+const ZOOM = { street: 16, area: 14, city: 12 };
+
+/** Map with a draggable delivery pin, covering all of India. */
+export function LocationPicker({ value, suggestion, onPick }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const state = useRef<{ map: Leaflet.Map; marker: Leaflet.Marker }>(null);
   const pick = useRef(onPick);
@@ -43,15 +52,18 @@ export function LocationPicker({ value, onPick }: Props) {
     };
   }, []);
 
-  const lat = value?.lat;
-  const lng = value?.lng;
+  const confirmed = Boolean(value);
+  const lat = value?.lat ?? suggestion?.lat;
+  const lng = value?.lng ?? suggestion?.lng;
+  const zoom = suggestion ? ZOOM[suggestion.precision] : ZOOM.street;
   useEffect(() => {
     const s = state.current;
     if (!s || lat === undefined || lng === undefined) return;
     s.marker.setLatLng([lat, lng]);
-    // Zoom in on the first pin, but never zoom the customer back out.
-    s.map.setView([lat, lng], Math.max(s.map.getZoom(), 16));
-  }, [ready, lat, lng]);
+    // A confirmed pin never zooms the customer back out; a looked-up address flies there.
+    if (confirmed) s.map.setView([lat, lng], Math.max(s.map.getZoom(), ZOOM.street));
+    else s.map.flyTo([lat, lng], zoom, { duration: 1.2 });
+  }, [ready, confirmed, lat, lng, zoom]);
 
   return <div ref={box} aria-label="Pick your delivery location" className="isolate h-64 w-full overflow-hidden rounded-xl border border-soil/10" />;
 }
