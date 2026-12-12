@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --color-leaf: #2e7d32;
+  --color-bronze: #b5895a;
+  --color-soil: #1e1b18;
+  --color-offwhite: #faf9f5;
+}
+
+body {
+  background: var(--color-offwhite);
+  color: var(--color-soil);
+}
+
+.cart-drawer[open] {
+  animation: slide-in 0.25s ease-out;
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cart-drawer[open] {
+    animation: none;
+  }
+}
+
+/* Task pages (checkout, rider, admin) keep the screen free of extras. */
+body:has([data-no-chat]) .chat-launcher,
+body:has([data-bare]) :is(.site-header, .site-footer, .chat-launcher) {
+  display: none;
+}
