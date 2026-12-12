@@ -4,6 +4,7 @@ import { Lock, MapPin, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { BUSINESS } from "@/lib/business";
 import { clearCart, refreshPrices, useCart } from "@/lib/cart-store";
 import { geocode, type Match } from "@/lib/geocode";
 import { FREE_DELIVERY_THRESHOLD, deliveryType, formatPrice, isPincode, shippingFee } from "@/lib/shop";
@@ -143,7 +144,7 @@ export function CheckoutForm({ demo }: { demo: boolean }) {
       setError(
         demo
           ? "The demo order could not be completed. Please try again."
-          : `We couldn't confirm your payment. Please don't pay again; contact us with order number ${body.orderNumber}.`,
+          : `We couldn't confirm your payment. Please don't pay again; contact us on ${BUSINESS.phone} with order number ${body.orderNumber}.`,
       );
       setBusy(false);
     }
@@ -176,7 +177,7 @@ export function CheckoutForm({ demo }: { demo: boolean }) {
         order_id: created.razorpayOrderId,
         amount: created.amount,
         currency: "INR",
-        name: "Diary SAHA-win HAPPY LEAF",
+        name: BUSINESS.name,
         description: `Order ${created.orderNumber}`,
         image: `${window.location.origin}/logo.jpg`,
         prefill: { name: form.name, email: form.email, contact: form.phone },

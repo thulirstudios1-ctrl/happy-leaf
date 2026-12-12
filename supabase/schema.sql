@@ -1,4 +1,4 @@
--- Diary SAHA-win HAPPY LEAF: initial schema
+-- Diary Saha's Happy Leaf Nursery: initial schema
 -- Run in the Supabase SQL Editor. Safe to re-run; it does not alter existing tables.
 
 create table if not exists public.plants (

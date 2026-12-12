@@ -3,6 +3,7 @@
 import type * as Leaflet from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState } from "react";
+import { BUSINESS } from "@/lib/business";
 import { NURSERY, type Point } from "@/lib/geo";
 
 type Props = { customer: Point | null; approximate: boolean; rider: Point | null };
@@ -55,7 +56,7 @@ export function TrackingMap({ customer, approximate, rider }: Props) {
       const L = (module.default ?? module) as typeof Leaflet;
       const map = L.map(box.current, { scrollWheelZoom: false }).setView([NURSERY.lat, NURSERY.lng], 14);
       addTiles(L, map);
-      const nursery = L.marker([NURSERY.lat, NURSERY.lng], { icon: pin(L, "🌿", "Happy Leaf nursery") }).addTo(map).bindTooltip("Happy Leaf nursery");
+      const nursery = L.marker([NURSERY.lat, NURSERY.lng], { icon: pin(L, "🌿", "Happy Leaf nursery") }).addTo(map).bindTooltip(BUSINESS.name);
       const current: Map = { L, map, nursery };
       state.current = current;
       map.on("zoomend moveend", () => spread(current));

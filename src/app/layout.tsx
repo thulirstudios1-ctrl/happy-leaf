@@ -1,3 +1,4 @@
+import { BUSINESS } from "@/lib/business";
 import type { Metadata } from "next";
 import { CartDrawer } from "@/components/cart-drawer";
 import { ChatWidget } from "@/components/chat-widget";
@@ -7,8 +8,8 @@ import { getPlants } from "@/lib/plants";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Diary SAHA-win HAPPY LEAF", template: "%s | Diary SAHA-win HAPPY LEAF" },
-  description: "Plant nursery in Tiruchirappalli, delivering locally and across India.",
+  title: { default: BUSINESS.name, template: `%s | ${BUSINESS.name}` },
+  description: "Plant nursery in Woraiyur, Tiruchirappalli, delivering locally and across India.",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

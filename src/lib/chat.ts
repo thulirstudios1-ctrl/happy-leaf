@@ -1,3 +1,4 @@
+import { BUSINESS } from "./business";
 import { expand, isTamil, matchScore, tokenize } from "./search";
 import { FREE_DELIVERY_THRESHOLD, formatPrice } from "./shop";
 import type { Plant } from "./types";
@@ -47,6 +48,16 @@ function careSummary(p: Plant) {
 
 export function answerEnquiry(message: string, plants: Plant[]): ChatReply {
   const text = message.normalize("NFC").toLowerCase();
+
+  // Narrow phrases, so care questions ("what time to water", "best location for tulsi") still reach the catalog.
+  if (/\b(address|directions? to|where (is|are) (you|your|the (shop|nursery))|(your|shop|nursery) location|enga irukk\w*|(shop|nursery|opening|business|working) (timings?|hours|time)|^timings?|your (timings?|hours)|are you open|open (today|now|on)|what time (do|are) you|phone|contact|call you|whats ?app|instagram|insta id|visit)\b|முகவரி|தொடர்பு|கடை (எங்கே|நேரம்)|திறக்கும் நேரம்/.test(text)) {
+    return {
+      reply:
+        `${BUSINESS.name}\n${BUSINESS.address}\n` +
+        `Hours: ${BUSINESS.hours}\nPhone / WhatsApp: ${BUSINESS.phone}\nInstagram: ${BUSINESS.instagram}`,
+      plants: [],
+    };
+  }
 
   if (/\b(deliver\w*|shipping|courier|tracking|cod|cash on|payment)\b|டெலிவரி/.test(text)) {
     return {

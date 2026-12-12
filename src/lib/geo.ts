@@ -1,9 +1,11 @@
+import { BUSINESS } from "./business";
+
 export type Point = { lat: number; lng: number };
 
-// Central Trichy until the nursery's exact coordinates are set.
+// Where rides start. The env variables override the listed spot.
 export const NURSERY: Point = {
-  lat: Number(process.env.NEXT_PUBLIC_NURSERY_LAT) || 10.7905,
-  lng: Number(process.env.NEXT_PUBLIC_NURSERY_LNG) || 78.7047,
+  lat: Number(process.env.NEXT_PUBLIC_NURSERY_LAT) || BUSINESS.lat,
+  lng: Number(process.env.NEXT_PUBLIC_NURSERY_LNG) || BUSINESS.lng,
 };
 
 // Stand-in for customers who haven't pinned a spot (Trichy city centre). Never stored on an order.

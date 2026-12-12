@@ -1,7 +1,8 @@
 "use client";
 
-import { Bike, Check, CircleCheckBig, Copy, ExternalLink, Package, PackageCheck, Phone, Truck } from "lucide-react";
+import { Bike, Check, CircleCheckBig, Copy, ExternalLink, MessageCircle, Package, PackageCheck, Phone, Truck } from "lucide-react";
 import { useEffect, useState } from "react";
+import { whatsappLink } from "@/lib/business";
 import { NURSERY, rideMinutes, type Point } from "@/lib/geo";
 import { geocode } from "@/lib/geocode";
 import { STATUS_LABELS, type OrderStatus, type TrackingView as View } from "@/lib/order-types";
@@ -227,6 +228,15 @@ export function TrackingView({ initial }: { initial: View }) {
           )}
         </>
       )}
+
+      <a
+        href={whatsappLink(`Hello, I need help with my order ${order.orderNumber}.`)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex items-center justify-center gap-2 rounded-full border border-leaf bg-white py-2.5 text-sm font-semibold text-leaf"
+      >
+        <MessageCircle className="size-4" aria-hidden /> Need help? WhatsApp the nursery
+      </a>
 
       <section className="rounded-2xl border border-soil/10 bg-white p-4 text-sm">
         <h2 className="mb-2 font-bold">Your order</h2>

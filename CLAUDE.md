@@ -1,10 +1,11 @@
-# Diary SAHA-win HAPPY LEAF
+# Diary Saha's Happy Leaf Nursery
 
 D2C plant nursery in Tiruchirappalli. Next.js (App Router) + Tailwind CSS + Lucide Icons + Supabase.
 
 ## Brand
 
-- Name: **Diary SAHA-win HAPPY LEAF** (use this exact spelling and casing)
+- Name: **Diary Saha's Happy Leaf Nursery** (use this exact spelling and casing)
+- Address, phone, hours, Instagram and map coordinates live in `src/lib/business.ts`
 - Colors (defined as Tailwind tokens in `src/app/globals.css`):
 
 | Name | Hex | Token |

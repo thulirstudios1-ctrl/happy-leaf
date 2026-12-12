@@ -20,8 +20,9 @@ export function Header({ entries }: { entries: SearchEntry[] }) {
         <Link href="/" className="flex items-center gap-2">
           <Logo />
           <span className="hidden leading-tight sm:block">
-            <span className="block text-xs text-bronze">Diary SAHA-win</span>
+            <span className="block text-xs text-bronze">Diary Saha&apos;s</span>
             <span className="block text-lg font-extrabold tracking-tight">HAPPY LEAF</span>
+              <span className="block text-[10px] font-semibold uppercase tracking-widest text-leaf">Nursery</span>
           </span>
         </Link>
         <div className="order-last w-full md:order-none md:mx-4 md:w-auto md:flex-1">
